@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { getProjects, updateProject, getEmployees } from "../../utils/api";
 import { Table, Typography, Avatar, Button, Input, Space } from "antd";
 import { useEffect, useState } from "react";
+import * as XLSX from "xlsx";
 
 const { Title } = Typography;
 
@@ -56,6 +57,21 @@ export default function ProjectDetail() {
     .filter(e =>
       e.name?.toLowerCase().includes(search.toLowerCase())
     );
+
+  const exportMembersToExcel = () => {
+    const data = memberEmployees.map((m) => ({
+      Name: m.name || "",
+      Role: m.role || "",
+      Assignment: m.assignment || "",
+      Email: m.email || ""
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Members");
+
+    XLSX.writeFile(workbook, `${project.name || "project"}-members.xlsx`);
+  };
 
   // ADD MEMBER
   const addMember = async (employeeId) => {
@@ -187,7 +203,12 @@ export default function ProjectDetail() {
 
     <div>
 
-      <Title level={2}>{project.name}</Title>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Title level={2}>{project.name}</Title>
+        <Button type="primary" onClick={exportMembersToExcel}>
+          Export to Excel
+        </Button>
+      </div>
 
       <Input
         placeholder="Search employee..."
