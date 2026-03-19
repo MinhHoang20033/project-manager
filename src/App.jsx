@@ -5,26 +5,25 @@ import {
   Navigate
 } from "react-router-dom";
 
-import Login from "./pages/Login";
-import Projects from "./pages/Projects";
-import Employees from "./pages/Employees";
-import ProjectDetail from "./pages/ProjectDetail";
-import EmployeeDetail from "./pages/EmployeeDetail";
-import AddEmployee from "./pages/AddEmployee";
+import Login from "./pages/auth/Login";
+import Projects from "./pages/project/Projects";
+import Employees from "./pages/employee/Employees";
+import ProjectDetail from "./pages/project/ProjectDetail";
+import EmployeeDetail from "./pages/employee/EmployeeDetail";
+import AddEmployee from "./pages/employee/AddEmployee";
 
-import SidebarLayout from "./components/SidebarLayout";
+import SidebarLayout from "./components/layout/SidebarLayout";
 
-import AuthProvider, { AuthContext } from "./context/AuthContext";
-
+import AuthProvider from "./context/AuthContext";
+import { AuthContext } from "./context/AuthContextValue";
 import { useContext } from "react";
 
 
 function PrivateRoute({ children }) {
+  const { token } = useContext(AuthContext);
 
-  const { user } = useContext(AuthContext);
-
-  if (!user) {
-    return <Navigate to="/" replace />;
+  if (!token) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;
@@ -32,10 +31,9 @@ function PrivateRoute({ children }) {
 
 
 function PublicRoute({ children }) {
+  const { token } = useContext(AuthContext);
 
-  const { user } = useContext(AuthContext);
-
-  if (user) {
+  if (token) {
     return <Navigate to="/projects" replace />;
   }
 
@@ -44,18 +42,19 @@ function PublicRoute({ children }) {
 
 
 function App() {
-
   return (
-
     <AuthProvider>
 
       <BrowserRouter>
 
         <Routes>
 
-          {/* Login page */}
+          {/* Default */}
+          <Route path="/" element={<Navigate to="/projects" />} />
+
+          {/* Login */}
           <Route
-            path="/"
+            path="/login"
             element={
               <PublicRoute>
                 <Login />
@@ -63,34 +62,30 @@ function App() {
             }
           />
 
-          {/* Protected pages */}
+          {/* Protected Layout */}
           <Route
-            path="/"
             element={
               <PrivateRoute>
                 <SidebarLayout />
               </PrivateRoute>
             }
           >
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/:id" element={<ProjectDetail />} />
 
-            <Route path="projects" element={<Projects />} />
-
-            <Route path="projects/:id" element={<ProjectDetail />} />
-
-            <Route path="employees" element={<Employees />} />
-
-            <Route path="employees/add" element={<AddEmployee />} />
-
-            <Route path="employees/:id" element={<EmployeeDetail />} />
-
+            <Route path="/employees" element={<Employees />} />
+            <Route path="/employees/add" element={<AddEmployee />} />
+            <Route path="/employees/:id" element={<EmployeeDetail />} />
           </Route>
+
+          {/* fallback */}
+          <Route path="*" element={<Navigate to="/login" />} />
 
         </Routes>
 
       </BrowserRouter>
 
     </AuthProvider>
-
   );
 }
 

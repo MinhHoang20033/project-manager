@@ -1,6 +1,6 @@
 import { Table, Button, Input, Avatar, Space, Typography, Popconfirm } from "antd";
 import { useEffect, useState } from "react";
-import { getEmployees, saveEmployees } from "../utils/storage";
+import { getEmployees, deleteEmployee } from "../../utils/api";
 import { useNavigate } from "react-router-dom";
 
 const { Title } = Typography;
@@ -13,25 +13,21 @@ export default function Employees() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setEmployees(getEmployees());
+    const fetchData = async () => {
+      const data = await getEmployees();
+      setEmployees(data);
+    };
+
+    fetchData();
   }, []);
 
-  // delete employee
-  const deleteEmployee = (id) => {
-
-    const newData = employees.filter(
-      e => e.id !== id
-    );
-
-    saveEmployees(newData);
-    setEmployees(newData);
+  const handleDelete = async (id) => {
+    await deleteEmployee(id);
+    setEmployees(prev => prev.filter(e => e._id !== id));
   };
 
-  // search
   const filtered = employees.filter(e =>
-    e.name?.toLowerCase().includes(
-      search.toLowerCase()
-    )
+    e.name?.toLowerCase().includes(search.toLowerCase())
   );
 
   const columns = [
@@ -69,7 +65,7 @@ export default function Employees() {
           <Button
             type="link"
             onClick={() =>
-              navigate(`/employees/${record.id}`)
+              navigate(`/employees/${record._id}`)
             }
           >
             Detail
@@ -78,7 +74,7 @@ export default function Employees() {
           <Popconfirm
             title="Delete this employee?"
             onConfirm={() =>
-              deleteEmployee(record.id)
+              handleDelete(record._id)
             }
           >
 
@@ -99,13 +95,11 @@ export default function Employees() {
 
     <div>
 
-      <Space
-        style={{
-          width: "100%",
-          justifyContent: "space-between",
-          marginBottom: 20
-        }}
-      >
+      <Space style={{
+        width: "100%",
+        justifyContent: "space-between",
+        marginBottom: 20
+      }}>
 
         <Title level={3}>
           Employees
@@ -131,11 +125,10 @@ export default function Employees() {
       />
 
       <Table
-        rowKey="id"
+        rowKey="_id"
         columns={columns}
         dataSource={filtered}
         pagination={false}
-        scroll={{ y: 500 }}
       />
 
     </div>

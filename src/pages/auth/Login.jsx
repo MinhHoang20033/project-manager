@@ -1,27 +1,22 @@
 import { Card, Form, Input, Button, message } from "antd";
 import { useContext } from "react";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../../context/AuthContextValue";
 import { useNavigate } from "react-router-dom";
+import { login as apiLogin } from "../../utils/api";
 
 export default function Login() {
-
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
-  const onFinish = (values) => {
-    const success = login(
 
-        values.username,
-        values.password
-    );
-    
-    if (success) {
-        navigate("/projects");
-    } else {
-
-        message.error("Login failed");
+  const onFinish = async (values) => {
+    try {
+      const data = await apiLogin(values.username, values.password);
+      login(data.token, data.user);
+      navigate("/projects");
+    } catch (err) {
+      message.error(err.message || "Login failed");
     }
-
-};
+  };
 
 
 

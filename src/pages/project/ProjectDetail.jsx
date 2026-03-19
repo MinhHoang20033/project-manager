@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
-import { getProjects, saveProjects, getEmployees } from "../utils/storage";
+import { getProjects, updateProject, getEmployees } from "../../utils/api";
 import { Table, Typography, Avatar, Button, Input, Space } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const { Title } = Typography;
 
@@ -9,25 +9,35 @@ export default function ProjectDetail() {
 
   const { id } = useParams();
 
-  const [projects, setProjects] = useState(getProjects());
-  const employees = getEmployees();
+  const [project, setProject] = useState(null);
+  const [employees, setEmployees] = useState([]);
 
   const [search, setSearch] = useState("");
   const [assignment, setAssignment] = useState("");
 
-  const project = projects.find(
-    p => p.id === Number(id)
-  );
+  useEffect(() => {
+    const fetchData = async () => {
+      const projects = await getProjects();
+      const foundProject = projects.find(p => p._id === id);
 
-  if (!project) return <h2>Project not found</h2>;
+      const emps = await getEmployees();
 
-  if (!project.members) project.members = [];
+      setProject(foundProject);
+      setEmployees(emps);
+    };
+
+    fetchData();
+  }, [id]);
+
+  if (!project) return <h2>Loading...</h2>;
+
+  const members = project.members ?? [];
 
   // nhân viên trong project
-  const memberEmployees = project.members.map(member => {
+  const memberEmployees = members.map(member => {
 
     const emp = employees.find(
-      e => e.id === member.employeeId
+      e => e._id === member.employeeId
     );
 
     return {
@@ -36,43 +46,53 @@ export default function ProjectDetail() {
     };
   });
 
-  // nhân viên chưa trong project
+  // nhân viên chưa tham gia
   const availableEmployees = employees
     .filter(e =>
       !project.members.some(
-        m => m.employeeId === e.id
+        m => m.employeeId === e._id
       )
     )
     .filter(e =>
       e.name?.toLowerCase().includes(search.toLowerCase())
     );
 
-  // thêm nhân viên + assignment
-  const addMember = (employeeId) => {
+  // ADD MEMBER
+  const addMember = async (employeeId) => {
 
-    project.members.push({
-      employeeId,
-      assignment
+    const updatedMembers = [
+      ...(project.members ?? []),
+      {
+        employeeId,
+        assignment
+      }
+    ];
+
+    const updatedProject = await updateProject(id, {
+      ...project,
+      members: updatedMembers
     });
 
-    saveProjects([...projects]);
-    setProjects([...projects]);
-
+    setProject(updatedProject);
     setAssignment("");
   };
 
-  // xóa nhân viên khỏi project
-  const removeMember = (employeeId) => {
+  // REMOVE MEMBER
+  const removeMember = async (employeeId) => {
 
-    project.members = project.members.filter(
+    const updatedMembers = (project.members ?? []).filter(
       m => m.employeeId !== employeeId
     );
 
-    saveProjects([...projects]);
-    setProjects([...projects]);
+    const updatedProject = await updateProject(id, {
+      ...project,
+      members: updatedMembers
+    });
+
+    setProject(updatedProject);
   };
 
-  // bảng nhân viên
+  // bảng employee
   const employeeColumns = [
 
     {
@@ -110,7 +130,7 @@ export default function ProjectDetail() {
 
           <Button
             type="primary"
-            onClick={() => addMember(record.id)}
+            onClick={() => addMember(record._id)}
           >
             Add
           </Button>
@@ -154,7 +174,7 @@ export default function ProjectDetail() {
       render: (_, record) => (
         <Button
           danger
-          onClick={() => removeMember(record.id)}
+          onClick={() => removeMember(record._id)}
         >
           Remove
         </Button>
@@ -169,8 +189,6 @@ export default function ProjectDetail() {
 
       <Title level={2}>{project.name}</Title>
 
-      <br />
-
       <Input
         placeholder="Search employee..."
         style={{ width: 300, marginBottom: 20 }}
@@ -180,11 +198,10 @@ export default function ProjectDetail() {
       <Title level={4}>Available Employees</Title>
 
       <Table
-        rowKey="id"
+        rowKey="_id"
         columns={employeeColumns}
         dataSource={availableEmployees}
         pagination={false}
-        scroll={{ y: 350 }}
       />
 
       <br /><br />
@@ -192,11 +209,10 @@ export default function ProjectDetail() {
       <Title level={4}>Project Members</Title>
 
       <Table
-        rowKey="id"
+        rowKey="_id"
         columns={memberColumns}
         dataSource={memberEmployees}
         pagination={false}
-        scroll={{ y: 350 }}
       />
 
     </div>

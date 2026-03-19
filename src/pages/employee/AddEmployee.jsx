@@ -1,70 +1,66 @@
 import { Form, Input, Button, Upload, Avatar } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { saveEmployees, getEmployees } from "../utils/storage";
+import { addEmployee } from "../../utils/api";
 import { useState } from "react";
 
 export default function AddEmployee() {
 
   const navigate = useNavigate();
-  const [avatar, setAvatar] = useState("");
+  const [file, setFile] = useState(null);       // 👈 lưu file
+  const [preview, setPreview] = useState("");   // 👈 preview ảnh
 
-  // convert img -> base64
-  const getBase64 = (file) => {
+  // preview ảnh
+  const handlePreview = (file) => {
     const reader = new FileReader();
     reader.onload = () => {
-      setAvatar(reader.result);
+      setPreview(reader.result);
     };
     reader.readAsDataURL(file);
   };
 
-  const onFinish = (values) => {
+  const onFinish = async (values) => {
 
-    const employees = getEmployees();
+    const formData = new FormData();
 
-    const newEmployee = {
-      id: Date.now(),
-      avatar,
-      ...values
-    };
+    formData.append("name", values.name || "");
+    formData.append("email", values.email || "");
+    formData.append("phone", values.phone || "");
+    formData.append("address", values.address || "");
+    formData.append("role", values.role || "");
 
-    saveEmployees([...employees, newEmployee]);
+    if (file) {
+      formData.append("avatar", file); 
+    }
+
+    await addEmployee(formData);
 
     navigate("/employees");
   };
 
   return (
 
-    <Form
-      onFinish={onFinish}
-      layout="vertical"
-    >
+    <Form onFinish={onFinish} layout="vertical">
 
       <Form.Item label="Avatar">
-
         <Upload
           beforeUpload={(file) => {
-            getBase64(file);
-            return false;
+            setFile(file);         // lưu file thật
+            handlePreview(file);   // preview
+            return false;          // không upload auto
           }}
           showUploadList={false}
         >
-
           <Button icon={<UploadOutlined />}>
             Upload Avatar
           </Button>
-
         </Upload>
 
-        {avatar && (
+        {preview && (
           <div style={{ marginTop: 10 }}>
-            <Avatar
-              src={avatar}
-              size={80}
-            />
+            <Avatar src={preview} size={80} />
           </div>
         )}
-
       </Form.Item>
 
       <Form.Item name="name" label="Name">
@@ -87,10 +83,7 @@ export default function AddEmployee() {
         <Input />
       </Form.Item>
 
-      <Button
-        type="primary"
-        htmlType="submit"
-      >
+      <Button type="primary" htmlType="submit">
         Add Employee
       </Button>
 
